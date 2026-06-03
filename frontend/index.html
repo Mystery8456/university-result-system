@@ -1,0 +1,410 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>University Result System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center py-8">
+    <div class="container mx-auto px-4 max-w-6xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800">University Result System</h1>
+            <p class="text-gray-600 mt-2">Secure result management with JWT & RBAC</p>
+            <div class="mt-6 space-x-4">
+                <button onclick="showPage('registerPage')" id="navRegister" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition"><i class="fas fa-user-plus mr-1"></i> Register</button>
+                <button onclick="showPage('loginPage')" id="navLogin" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition"><i class="fas fa-sign-in-alt mr-1"></i> Login</button>
+                <button onclick="showPage('dashboardPage')" id="navDashboard" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition" style="display:none;"><i class="fas fa-tachometer-alt mr-1"></i> Dashboard</button>
+                <button onclick="logout()" id="navLogout" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition" style="display:none;"><i class="fas fa-sign-out-alt mr-1"></i> Logout</button>
+            </div>
+        </div>
+
+        <!-- Register Page -->
+        <div id="registerPage" class="bg-white rounded-lg shadow-md p-8">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">Register</h2>
+            <div class="space-y-3">
+                <input type="text" id="regUsername" placeholder="Username" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <input type="email" id="regEmail" placeholder="Email" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <input type="password" id="regPassword" placeholder="Password" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <select id="regRole" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="Student">Student</option>
+                    <option value="Lecturer">Lecturer</option>
+                    <option value="Admin">Admin</option>
+                </select>
+                <button onclick="register()" class="w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 transition">Register</button>
+                <pre id="regResult" class="mt-3 text-sm bg-gray-100 p-2 rounded overflow-auto"></pre>
+            </div>
+        </div>
+
+        <!-- Login Page -->
+        <div id="loginPage" class="bg-white rounded-lg shadow-md p-8 hidden">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">Login</h2>
+            <div class="space-y-3">
+                <input type="text" id="loginUsername" placeholder="Username" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+                <input type="password" id="loginPassword" placeholder="Password" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+                <button onclick="login()" class="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition">Login</button>
+                <div id="loginResult" class="mt-3 text-sm"></div>
+            </div>
+        </div>
+
+        <!-- Dashboard Page -->
+        <div id="dashboardPage" class="hidden space-y-6">
+            <!-- Profile Card -->
+            <div class="bg-white rounded-lg shadow-md p-8">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4"><i class="fas fa-user-circle mr-2 text-blue-500"></i> My Profile</h2>
+                <button onclick="getProfile()" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition">Load Profile</button>
+                <div id="profileResult" class="mt-3 text-sm bg-gray-50 p-4 rounded"></div>
+            </div>
+
+            <!-- Results Card -->
+            <div class="bg-white rounded-lg shadow-md p-8">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4"><i class="fas fa-chart-line mr-2 text-green-500"></i> My Results</h2>
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <input type="text" id="searchCourse" placeholder="Search by course" class="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button onclick="searchResults()" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition"><i class="fas fa-search mr-1"></i> Search</button>
+                    <button onclick="downloadCSV()" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition"><i class="fas fa-download mr-1"></i> Download CSV</button>
+                </div>
+                <button onclick="getResults()" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition mb-3">Load All Results</button>
+                <div id="resultsResult" class="overflow-auto"></div>
+            </div>
+
+            <!-- Admin / Lecturer Section -->
+            <div id="adminSection" class="hidden space-y-6">
+                <div id="createResultCard" class="bg-white rounded-lg shadow-md p-8">
+                    <h2 class="text-2xl font-semibold text-gray-800 mb-4"><i class="fas fa-plus-circle mr-2 text-purple-500"></i> Create Result</h2>
+                    <div class="space-y-3">
+                        <input type="number" id="studentId" placeholder="Student ID" class="w-full px-4 py-2 border rounded-lg">
+                        <input type="text" id="studentName" placeholder="Student Name" class="w-full px-4 py-2 border rounded-lg">
+                        <input type="text" id="subject" placeholder="Subject" class="w-full px-4 py-2 border rounded-lg">
+                        <input type="number" id="marks" placeholder="Marks" class="w-full px-4 py-2 border rounded-lg">
+                        <button onclick="createResult()" class="w-full bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 transition">Create Result</button>
+                        <div id="createResult" class="mt-3 text-sm bg-gray-50 p-2 rounded"></div>
+                    </div>
+                </div>
+                <div id="adminOnlySection" class="hidden bg-white rounded-lg shadow-md p-8">
+                    <h2 class="text-2xl font-semibold text-gray-800 mb-4"><i class="fas fa-users mr-2 text-red-500"></i> All Users (Admin)</h2>
+                    <button onclick="getUsers()" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition">Load Users</button>
+                    <div id="usersResult" class="mt-3 overflow-auto"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let token = null;
+        let userRole = null;
+        let currentUserId = null;
+        let allResults = [];
+
+        function showPage(pageId) {
+            document.getElementById('registerPage').classList.add('hidden');
+            document.getElementById('loginPage').classList.add('hidden');
+            document.getElementById('dashboardPage').classList.add('hidden');
+            document.getElementById(pageId).classList.remove('hidden');
+        }
+
+        async function register() {
+            const username = document.getElementById('regUsername').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+            const role = document.getElementById('regRole').value;
+            const res = await fetch('/api/register/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, email, password, role })
+            });
+            const data = await res.json();
+            document.getElementById('regResult').innerText = JSON.stringify(data, null, 2);
+            if (data.id) {
+                showPage('loginPage');
+                document.getElementById('loginUsername').value = username;
+                document.getElementById('loginPassword').value = '';
+                document.getElementById('loginResult').innerHTML = '<span class="text-green-600">Registration successful! Please login.</span>';
+            }
+        }
+
+        async function login() {
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            const res = await fetch('/api/login/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const data = await res.json();
+            if (data.access) {
+                token = data.access;
+                localStorage.setItem('access_token', token);
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                userRole = payload.role;
+                currentUserId = payload.user_id;
+                document.getElementById('loginResult').innerHTML = `<span class="text-green-600">Logged in as ${username} (${userRole})</span>`;
+                document.getElementById('navRegister').style.display = 'none';
+                document.getElementById('navLogin').style.display = 'none';
+                document.getElementById('navDashboard').style.display = 'inline-block';
+                document.getElementById('navLogout').style.display = 'inline-block';
+                showPage('dashboardPage');
+                if (userRole === 'Admin' || userRole === 'Lecturer') {
+                    document.getElementById('adminSection').classList.remove('hidden');
+                    document.getElementById('createResultCard').style.display = 'block';
+                } else {
+                    document.getElementById('adminSection').classList.add('hidden');
+                    document.getElementById('createResultCard').style.display = 'none';
+                }
+                if (userRole === 'Admin') {
+                    document.getElementById('adminOnlySection').classList.remove('hidden');
+                } else {
+                    document.getElementById('adminOnlySection').classList.add('hidden');
+                }
+                getProfile();
+                getResults();
+            } else {
+                document.getElementById('loginResult').innerHTML = `<span class="text-red-600">${JSON.stringify(data)}</span>`;
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('access_token');
+            token = null;
+            userRole = null;
+            currentUserId = null;
+            document.getElementById('navRegister').style.display = 'inline-block';
+            document.getElementById('navLogin').style.display = 'inline-block';
+            document.getElementById('navDashboard').style.display = 'none';
+            document.getElementById('navLogout').style.display = 'none';
+            showPage('loginPage');
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('loginResult').innerHTML = '';
+            document.getElementById('profileResult').innerHTML = '';
+            document.getElementById('resultsResult').innerHTML = '';
+            document.getElementById('usersResult').innerHTML = '';
+        }
+
+        async function getProfile() {
+            if (!token) return;
+            try {
+                const res = await fetch('/api/profile/', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                const profileHtml = `
+                    <table class="min-w-full text-sm">
+                        <tr><td class="font-semibold py-1">ID:</td><td>${data.id}</td></tr>
+                        <tr><td class="font-semibold py-1">Username:</td><td>${data.username}</td></tr>
+                        <tr><td class="font-semibold py-1">Email:</td><td>${data.email}</td></tr>
+                        <tr><td class="font-semibold py-1">Role:</td><td>${data.role}</td></tr>
+                    </table>
+                `;
+                document.getElementById('profileResult').innerHTML = profileHtml;
+            } catch (err) {
+                document.getElementById('profileResult').innerHTML = `<span class="text-red-500">Error loading profile: ${err.message}</span>`;
+            }
+        }
+
+        async function getResults() {
+            if (!token) return;
+            try {
+                const res = await fetch('/api/results/', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                allResults = data;
+                renderResultsTable(allResults);
+            } catch (err) {
+                document.getElementById('resultsResult').innerHTML = `<span class="text-red-500">Error loading results: ${err.message}</span>`;
+            }
+        }
+
+        function searchResults() {
+            const term = document.getElementById('searchCourse').value.trim().toLowerCase();
+            if (!term) {
+                renderResultsTable(allResults);
+                return;
+            }
+            const filtered = allResults.filter(r => r.subject && r.subject.toLowerCase().includes(term));
+            renderResultsTable(filtered);
+        }
+
+        function renderResultsTable(results) {
+            if (!results || results.length === 0) {
+                document.getElementById('resultsResult').innerHTML = '<p class="text-gray-500">No results found.</p>';
+                return;
+            }
+            let table = '<div class="overflow-x-auto"><table class="min-w-full border-collapse border border-gray-300 text-sm">';
+            table += '<thead><tr class="bg-gray-200">';
+            table += '<th class="border border-gray-300 px-3 py-2">ID</th>';
+            table += '<th class="border border-gray-300 px-3 py-2">Student ID</th>';
+            table += '<th class="border border-gray-300 px-3 py-2">Student Name</th>';
+            table += '<th class="border border-gray-300 px-3 py-2">Subject</th>';
+            table += '<th class="border border-gray-300 px-3 py-2">Marks</th>';
+            table += '<th class="border border-gray-300 px-3 py-2">Uploaded By</th>';
+            table += '<th class="border border-gray-300 px-3 py-2">Created At</th>';
+            if (userRole === 'Admin' || userRole === 'Lecturer') {
+                table += '<th class="border border-gray-300 px-3 py-2">Action</th>';
+            }
+            table += '</tr></thead><tbody>';
+            results.forEach(r => {
+                table += `<tr class="hover:bg-gray-50">`;
+                table += `<td class="border border-gray-300 px-3 py-1">${r.id}</td>`;
+                table += `<td class="border border-gray-300 px-3 py-1">${r.student_id}</td>`;
+                table += `<td class="border border-gray-300 px-3 py-1">${r.student_name}</td>`;
+                table += `<td class="border border-gray-300 px-3 py-1">${r.subject}</td>`;
+                table += `<td class="border border-gray-300 px-3 py-1">${r.marks}</td>`;
+                table += `<td class="border border-gray-300 px-3 py-1">${r.uploaded_by}</td>`;
+                table += `<td class="border border-gray-300 px-3 py-1">${new Date(r.created_at).toLocaleString()}</td>`;
+                if (userRole === 'Admin' || (userRole === 'Lecturer' && r.uploaded_by === currentUserId)) {
+                    table += `<td class="border border-gray-300 px-3 py-1"><button onclick="deleteResult(${r.id})" class="bg-red-500 text-white px-2 py-0.5 rounded text-xs hover:bg-red-600 transition">Delete</button></td>`;
+                } else if (userRole === 'Admin' || userRole === 'Lecturer') {
+                    table += `<td class="border border-gray-300 px-3 py-1">-</td>`;
+                }
+                table += `<tr>`;
+            });
+            table += '</tbody></table></div>';
+            document.getElementById('resultsResult').innerHTML = table;
+        }
+
+        async function deleteResult(resultId) {
+            if (!confirm('Delete this result?')) return;
+            const res = await fetch(`/api/results/${resultId}/`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (res.ok) {
+                getResults();
+            } else {
+                alert('Failed to delete result');
+            }
+        }
+
+        async function getUsers() {
+            if (!token || userRole !== 'Admin') return;
+            try {
+                const res = await fetch('/api/users/', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                if (data.length === 0) {
+                    document.getElementById('usersResult').innerHTML = '<p class="text-gray-500">No users found.</p>';
+                    return;
+                }
+                let table = '<div class="overflow-x-auto"><table class="min-w-full border-collapse border border-gray-300 text-sm">';
+                table += '<thead><tr class="bg-gray-200">';
+                table += '<th class="border border-gray-300 px-3 py-2">ID</th>';
+                table += '<th class="border border-gray-300 px-3 py-2">Username</th>';
+                table += '<th class="border border-gray-300 px-3 py-2">Email</th>';
+                table += '<th class="border border-gray-300 px-3 py-2">Role</th>';
+                table += '<th class="border border-gray-300 px-3 py-2">Action</th>';
+                table += '<tr></thead><tbody>';
+                data.forEach(u => {
+                    table += `<tr class="hover:bg-gray-50">`;
+                    table += `<td class="border border-gray-300 px-3 py-1">${u.id}</td>`;
+                    table += `<td class="border border-gray-300 px-3 py-1">${u.username}</td>`;
+                    table += `<td class="border border-gray-300 px-3 py-1">${u.email}</td>`;
+                    table += `<td class="border border-gray-300 px-3 py-1">${u.role}</td>`;
+                    if (u.role !== 'Admin') {
+                        table += `<td class="border border-gray-300 px-3 py-1"><button onclick="deleteUser(${u.id})" class="bg-red-500 text-white px-2 py-0.5 rounded text-xs hover:bg-red-600 transition">Delete</button></td>`;
+                    } else {
+                        table += `<td class="border border-gray-300 px-3 py-1">-</td>`;
+                    }
+                    table += `</tr>`;
+                });
+                table += '</tbody></table></div>';
+                document.getElementById('usersResult').innerHTML = table;
+            } catch (err) {
+                document.getElementById('usersResult').innerHTML = '<p class="text-red-500">Error loading users.</p>';
+            }
+        }
+
+        async function deleteUser(userId) {
+            if (!confirm('Delete this user? All related data will be lost.')) return;
+            const res = await fetch(`/api/users/${userId}/delete/`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (res.ok) {
+                getUsers();
+            } else {
+                alert('Failed to delete user');
+            }
+        }
+
+        async function createResult() {
+            if (!token || (userRole !== 'Admin' && userRole !== 'Lecturer')) return;
+            const student_id = document.getElementById('studentId').value;
+            const student_name = document.getElementById('studentName').value;
+            const subject = document.getElementById('subject').value;
+            const marks = document.getElementById('marks').value;
+            const body = { student_id, student_name, subject, marks };
+            const res = await fetch('/api/results/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify(body)
+            });
+            const data = await res.json();
+            if (data.id) {
+                document.getElementById('createResult').innerHTML = '<span class="text-green-600">Result created successfully!</span>';
+                getResults();
+                document.getElementById('studentId').value = '';
+                document.getElementById('studentName').value = '';
+                document.getElementById('subject').value = '';
+                document.getElementById('marks').value = '';
+            } else {
+                document.getElementById('createResult').innerHTML = `<span class="text-red-600">${JSON.stringify(data)}</span>`;
+            }
+        }
+
+        function downloadCSV() {
+            if (!allResults.length) return;
+            const headers = Object.keys(allResults[0]);
+            const rows = allResults.map(obj => headers.map(header => obj[header]).join(','));
+            const csv = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'results.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Persistent login
+        const savedToken = localStorage.getItem('access_token');
+        if (savedToken) {
+            token = savedToken;
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                userRole = payload.role;
+                currentUserId = payload.user_id;
+                document.getElementById('navRegister').style.display = 'none';
+                document.getElementById('navLogin').style.display = 'none';
+                document.getElementById('navDashboard').style.display = 'inline-block';
+                document.getElementById('navLogout').style.display = 'inline-block';
+                showPage('dashboardPage');
+                if (userRole === 'Admin' || userRole === 'Lecturer') {
+                    document.getElementById('adminSection').classList.remove('hidden');
+                    document.getElementById('createResultCard').style.display = 'block';
+                } else {
+                    document.getElementById('adminSection').classList.add('hidden');
+                    document.getElementById('createResultCard').style.display = 'none';
+                }
+                if (userRole === 'Admin') {
+                    document.getElementById('adminOnlySection').classList.remove('hidden');
+                } else {
+                    document.getElementById('adminOnlySection').classList.add('hidden');
+                }
+                getProfile();
+                getResults();
+            } catch (err) {
+                localStorage.removeItem('access_token');
+            }
+        }
+    </script>
+</body>
+</html>

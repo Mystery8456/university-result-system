@@ -1,0 +1,86 @@
+﻿services:
+  nginx:
+    build: ./nginx
+    ports:
+      - "80:80"
+    depends_on:
+      - auth_service
+      - user_management
+      - result_management
+      - notification
+    networks:
+      - backend
+
+  auth_service:
+    build: ./auth_service
+    environment:
+      - JWT_SECRET=SuperSecretSharedKeyChangeMe
+      - INTERNAL_SECRET=internal_secret_change_me
+      - USER_MANAGEMENT_URL=http://user_management:8000
+    networks:
+      - backend
+    depends_on:
+      - user_management
+
+  user_management:
+    build: ./user_management_service
+    environment:
+      - JWT_SECRET=SuperSecretSharedKeyChangeMe
+      - INTERNAL_SECRET=internal_secret_change_me
+      - POSTGRES_DB=user_db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_HOST=user_db
+      - POSTGRES_PORT=5432
+    depends_on:
+      - user_db
+    networks:
+      - backend
+
+  user_db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=user_db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - user_db_data:/var/lib/postgresql/data
+    networks:
+      - backend
+
+  result_management:
+    build: ./result_management_service
+    environment:
+      - JWT_SECRET=SuperSecretSharedKeyChangeMe
+      - POSTGRES_DB=result_db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_HOST=result_db
+      - POSTGRES_PORT=5432
+    depends_on:
+      - result_db
+    networks:
+      - backend
+
+  result_db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=result_db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - result_db_data:/var/lib/postgresql/data
+    networks:
+      - backend
+
+  notification:
+    build: ./notification_service
+    networks:
+      - backend
+
+volumes:
+  user_db_data:
+  result_db_data:
+
+networks:
+  backend:
